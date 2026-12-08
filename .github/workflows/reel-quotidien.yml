@@ -1,0 +1,79 @@
+name: Reel quotidien
+
+on:
+  schedule:
+    # Heure UTC : 17:30 UTC = 18:30 à Paris en hiver (19:30 en été).
+    # Ajoute d'autres lignes "- cron:" pour publier plusieurs fois par jour.
+    - cron: "30 17 * * *"
+  workflow_dispatch:
+    inputs:
+      sans_publier:
+        description: "Générer sans publier (pour vérifier la vidéo)"
+        type: boolean
+        default: false
+      nb:
+        description: "Nombre de reels"
+        default: "1"
+
+permissions:
+  contents: write   # pour enregistrer historique.json (sujets déjà traités)
+
+concurrency:
+  group: reel-quotidien
+  cancel-in-progress: false
+
+jobs:
+  reel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Installer ffmpeg et les dépendances
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+          pip install -r requirements.txt
+
+      - name: Préparer la config
+        # Les réglages (thème, voix, musique...) viennent de config.exemple.json,
+        # les clés viennent des Secrets GitHub.
+        run: cp config.exemple.json config.json
+
+      - name: Générer et publier
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
+          FB_PAGE_ID: ${{ secrets.FB_PAGE_ID }}
+          FB_PAGE_TOKEN: ${{ secrets.FB_PAGE_TOKEN }}
+        run: |
+          ARGS="--nb ${{ github.event.inputs.nb || '1' }}"
+          if [ "${{ github.event.inputs.sans_publier }}" = "true" ]; then ARGS="$ARGS --sans-publier"; fi
+          python auto_reel.py $ARGS
+
+      - name: Garder les vidéos 7 jours (onglet Actions → ce run → Artifacts)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: reels-${{ github.run_number }}
+          path: |
+            sorties/*/reel.mp4
+            sorties/*/histoire.json
+            sorties/*/description.txt
+          retention-days: 7
+          if-no-files-found: ignore
+
+      - name: Enregistrer l'historique
+        if: success()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add historique.json
+          git diff --cached --quiet || git commit -m "Historique : reel du $(date +%F)"
+          git push

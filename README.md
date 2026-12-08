@@ -51,6 +51,28 @@ python auto_reel.py --nb 3             # 3 reels d'affilée
 
 ## 5. Automatiser (1 reel par jour)
 
+### Option recommandée : GitHub Actions (rien à laisser allumé)
+
+Le fichier `.github/workflows/reel-quotidien.yml` lance le pipeline chaque jour à 18h30, heure de Paris (19h30 en été), directement sur les serveurs de GitHub.
+
+1. Sur GitHub, va dans **Settings → Secrets and variables → Actions → New repository secret** et crée ces secrets :
+   - `ANTHROPIC_API_KEY` (ou `OPENAI_API_KEY`)
+   - `PEXELS_API_KEY`
+   - `FB_PAGE_ID`
+   - `FB_PAGE_TOKEN` (récupère les deux valeurs Facebook dans ton `config.json` local, après `obtenir_token.py`)
+2. Pour un **premier test**, ouvre l'onglet **Actions**, puis « Reel quotidien » → **Run workflow**, et coche « Générer sans publier ». Une fois le run fini, télécharge la vidéo depuis la section **Artifacts** du run.
+3. Si le test est bon, il n'y a plus rien à faire : la publication tourne toute seule chaque jour.
+
+À savoir :
+
+- Les réglages (thème, voix, musique…) sont lus dans **`config.exemple.json`**. Modifie ce fichier sur GitHub pour les changer. Les clés, elles, restent dans les Secrets.
+- Pour changer l'heure ou publier plusieurs fois par jour, modifie les lignes `cron` du workflow. Elles sont en heure UTC.
+- `historique.json` est mis à jour par le bot après chaque reel, pour que l'IA ne se répète pas.
+- Ça ne coûte rien : un run prend environ 5 minutes. C'est gratuit sur un dépôt public, et sur un dépôt privé ça reste dans les 2 000 minutes gratuites par mois.
+- GitHub peut décaler un run planifié de quelques minutes.
+
+### Sur ton PC ou un VPS
+
 **Windows** (le PC doit être allumé à l'heure choisie) :
 ```
 schtasks /create /sc daily /st 18:30 /tn ReelAuto /tr "python C:\chemin\reel_auto\auto_reel.py"

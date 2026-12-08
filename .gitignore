@@ -4,7 +4,6 @@ config.json
 
 # Sorties générées
 sorties/
-historique.json
 *.mp4
 log.txt
 
