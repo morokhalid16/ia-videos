@@ -82,23 +82,46 @@ Règles :
 Sujets déjà traités (à ne pas refaire) :
 {historique}
 
-Réponds UNIQUEMENT avec un objet JSON :
+Donne ta réponse sous forme d'objet JSON (outil enregistrer_histoire si disponible) :
 {{"titre": "...", "hook": "...", "texte": "...", "mots_cles_visuels": ["...", "..."], "description": "..."}}"""
 
 
+SCHEMA = {
+    "type": "object",
+    "properties": {
+        "titre": {"type": "string"},
+        "hook": {"type": "string"},
+        "texte": {"type": "string"},
+        "mots_cles_visuels": {"type": "array", "items": {"type": "string"}},
+        "description": {"type": "string"},
+    },
+    "required": ["titre", "hook", "texte", "mots_cles_visuels", "description"],
+}
+
+
 def appel_llm(cfg, prompt):
+    """Renvoie directement un dict (sortie structurée), ou du texte à parser."""
     fournisseur = cfg.get("llm", {}).get("fournisseur", "anthropic")
     modele = cfg.get("llm", {}).get("modele")
     if fournisseur == "anthropic":
+        # Sortie forcée via un outil : le modèle DOIT remplir le schéma JSON.
         r = requests.post(
             "https://api.anthropic.com/v1/messages",
             headers={"x-api-key": cle(cfg, "ANTHROPIC_API_KEY"),
                      "anthropic-version": "2023-06-01", "content-type": "application/json"},
-            json={"model": modele or "claude-sonnet-5-5", "max_tokens": 2000,
+            json={"model": modele or "claude-sonnet-5-5", "max_tokens": 4000,
+                  "tools": [{"name": "enregistrer_histoire",
+                             "description": "Enregistre le script du reel.",
+                             "input_schema": SCHEMA}],
+                  "tool_choice": {"type": "tool", "name": "enregistrer_histoire"},
                   "messages": [{"role": "user", "content": prompt}]},
-            timeout=120)
-        r.raise_for_status()
-        return "".join(b.get("text", "") for b in r.json()["content"])
+            timeout=180)
+        if r.status_code >= 400:
+            sys.exit(f"[Anthropic] {r.status_code} : {r.text[:500]}")
+        for bloc in r.json().get("content", []):
+            if bloc.get("type") == "tool_use":
+                return bloc["input"]
+        return "".join(b.get("text", "") for b in r.json().get("content", []))
     if fournisseur == "openai":
         r = requests.post(
             "https://api.openai.com/v1/chat/completions",
@@ -106,10 +129,22 @@ def appel_llm(cfg, prompt):
             json={"model": modele or "gpt-4o-mini",
                   "response_format": {"type": "json_object"},
                   "messages": [{"role": "user", "content": prompt}]},
-            timeout=120)
-        r.raise_for_status()
+            timeout=180)
+        if r.status_code >= 400:
+            sys.exit(f"[OpenAI] {r.status_code} : {r.text[:500]}")
         return r.json()["choices"][0]["message"]["content"]
     sys.exit(f"Fournisseur LLM inconnu : {fournisseur}")
+
+
+def lire_json(brut):
+    """Parse tolérant : blocs ```json, retours à la ligne dans les chaînes, etc."""
+    if isinstance(brut, dict):
+        return brut
+    txt = re.sub(r"```(?:json)?", "", brut)
+    m = re.search(r"\{.*\}", txt, re.S)
+    if not m:
+        raise ValueError("aucun objet JSON")
+    return json.loads(m.group(0), strict=False)
 
 
 def ecrire_histoire(cfg, historique):
@@ -117,15 +152,18 @@ def ecrire_histoire(cfg, historique):
         theme=cfg["theme"], ton=cfg.get("ton", "captivant, oral, comme un conteur"),
         nb_visuels=cfg.get("nb_visuels", 10),
         historique="\n".join(f"- {t}" for t in historique[-60:]) or "(aucun)")
+    brut = None
     for essai in range(3):
         brut = appel_llm(cfg, prompt)
-        m = re.search(r"\{.*\}", brut, re.S)
         try:
-            h = json.loads(m.group(0))
+            h = lire_json(brut)
+            if isinstance(h.get("mots_cles_visuels"), str):
+                h["mots_cles_visuels"] = [x.strip() for x in h["mots_cles_visuels"].split(",") if x.strip()]
             assert h["hook"] and h["texte"] and h["mots_cles_visuels"]
             return h
-        except Exception:
-            print(f"  réponse IA illisible, nouvel essai ({essai + 1}/3)")
+        except Exception as e:
+            print(f"  réponse IA illisible ({e}), nouvel essai ({essai + 1}/3)")
+    print("Dernière réponse reçue :\n", str(brut)[:1500])
     sys.exit("L'IA n'a pas renvoyé un JSON valide.")
 
 
