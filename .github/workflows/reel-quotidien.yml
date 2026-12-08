@@ -11,6 +11,10 @@ on:
         description: "Générer sans publier (pour vérifier la vidéo)"
         type: boolean
         default: false
+      pilote:
+        description: "PILOTE : 3 scènes seulement, sans publier (~1,50 $)"
+        type: boolean
+        default: false
       nb:
         description: "Nombre de reels"
         default: "1"
@@ -57,6 +61,7 @@ jobs:
         run: |
           ARGS="--nb ${{ github.event.inputs.nb || '1' }}"
           if [ "${{ github.event.inputs.sans_publier }}" = "true" ]; then ARGS="$ARGS --sans-publier"; fi
+          if [ "${{ github.event.inputs.pilote }}" = "true" ]; then ARGS="$ARGS --pilote --sans-publier"; fi
           python auto_reel.py $ARGS
 
       - name: Garder les vidéos 7 jours (onglet Actions → ce run → Artifacts)

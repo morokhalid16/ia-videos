@@ -369,12 +369,13 @@ def main():
     p.add_argument("--config", default=str(ICI / "config.json"))
     p.add_argument("--nb", type=int, default=1, help="Nombre de reels à produire")
     p.add_argument("--sans-publier", action="store_true", help="Génère sans publier")
+    p.add_argument("--pilote", action="store_true", help="Mode drama : épisode de 3 scènes, sans publier")
     a = p.parse_args()
     cfg = charger_config(a.config)
     if cfg.get("format") == "drama":          # série animée IA (drama.py)
         import drama
         for i in range(a.nb):
-            drama.un_episode(cfg, publier=not a.sans_publier)
+            drama.un_episode(cfg, publier=not a.sans_publier, pilote=a.pilote)
         return
     for i in range(a.nb):
         un_reel(cfg, publier=not a.sans_publier)

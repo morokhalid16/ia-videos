@@ -221,7 +221,7 @@ def creer_serie(cfg):
     return serie
 
 
-def ecrire_episode(cfg, serie):
+def ecrire_episode(cfg, serie, nb_scenes=None):
     n = serie["episode"] + 1
     persos = "; ".join(f"{p['nom']} ({p['role']})" for p in serie["personnages"])
     rappel = ("Commence par un rappel ultra-rapide de l'épisode précédent dans la première réplique."
@@ -231,7 +231,7 @@ def ecrire_episode(cfg, serie):
         arc="\n".join(f"{i+1}. {l}" for i, l in enumerate(serie["arc_episodes"])),
         resume=serie["resume"], n=n, total=serie["nb_episodes"],
         ligne_arc=serie["arc_episodes"][min(n, len(serie["arc_episodes"])) - 1],
-        nb_scenes=cfg.get("drama", {}).get("nb_scenes", 8), rappel=rappel), SCHEMA_EPISODE)
+        nb_scenes=nb_scenes or cfg.get("drama", {}).get("nb_scenes", 8), rappel=rappel), SCHEMA_EPISODE)
 
 
 # --------------------------------------------------------------------------- #
@@ -341,7 +341,7 @@ def monter_episode(cfg, ep, plans, mots, d_totale, dossier):
 
 
 # --------------------------------------------------------------------------- #
-def un_episode(cfg, publier):
+def un_episode(cfg, publier, pilote=False):
     serie = json.loads(FICHIER_SERIE.read_text(encoding="utf-8")) if FICHIER_SERIE.exists() else None
     if serie and serie["episode"] >= serie["nb_episodes"]:
         if not cfg.get("drama", {}).get("nouvelle_serie_auto", False):
@@ -355,7 +355,10 @@ def un_episode(cfg, publier):
 
     n = serie["episode"] + 1
     print(f"② Écriture de l'épisode {n}/{serie['nb_episodes']}…")
-    ep = ecrire_episode(cfg, serie)
+    if pilote:
+        publier = False
+        print("   (PILOTE : 3 scènes seulement, rien n'est publié — environ 1,50 $)")
+    ep = ecrire_episode(cfg, serie, nb_scenes=3 if pilote else None)
     print(f"   « {ep['titre']} » — {len(ep['scenes'])} scènes")
     dossier = ICI / "sorties" / f"{dt.datetime.now():%Y-%m-%d_%H%M}_ep{n:02d}_{slug(ep['titre'])}"
     dossier.mkdir(parents=True, exist_ok=True)
@@ -410,8 +413,9 @@ def main():
     p = argparse.ArgumentParser()
     p.add_argument("--config", default=str(ICI / "config.json"))
     p.add_argument("--sans-publier", action="store_true")
+    p.add_argument("--pilote", action="store_true", help="3 scènes, sans publier (test pas cher)")
     a = p.parse_args()
-    un_episode(charger_config(a.config), publier=not a.sans_publier)
+    un_episode(charger_config(a.config), publier=not a.sans_publier, pilote=a.pilote)
 
 
 if __name__ == "__main__":
