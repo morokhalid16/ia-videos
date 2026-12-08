@@ -1,0 +1,13 @@
+# Clés et secrets : ne jamais publier
+config.json
+.env
+
+# Sorties générées
+sorties/
+historique.json
+*.mp4
+log.txt
+
+__pycache__/
+*.pyc
+.DS_Store
