@@ -3,7 +3,7 @@
 Chaque exécution d'`auto_reel.py` enchaîne 4 étapes :
 
 1. **Écriture** : une IA écrit l'histoire (hook, texte de la voix off, mots-clés visuels, description et hashtags). Elle évite les sujets déjà traités grâce à `historique.json`.
-2. **Visuels** : des vidéos verticales libres de droits sont téléchargées sur Pexels (des photos si aucune vidéo ne convient).
+2. **Visuels** : des vidéos libres de droits sont téléchargées sur Pixabay, verticales en priorité (des photos si aucune vidéo ne convient).
 3. **Montage** : voix off IA, sous-titres animés mot par mot, hook à l'écran, musique.
 4. **Publication** en Reel sur ta Page, via l'API officielle de Meta.
 
@@ -27,7 +27,7 @@ Copie `config.exemple.json` en `config.json`, puis remplis la partie `"cles"` :
 | Clé | Où la trouver | Coût |
 |---|---|---|
 | `ANTHROPIC_API_KEY` | console.anthropic.com → API Keys | quelques centimes par histoire |
-| `PEXELS_API_KEY` | pexels.com/api → « Your API key » | gratuit |
+| `PIXABAY_API_KEY` | connecte-toi sur pixabay.com, puis va sur pixabay.com/api/docs : ta clé est affichée dans la section « Parameters » | gratuit |
 | `FB_PAGE_ID` + `FB_PAGE_TOKEN` | voir étape 3 | gratuit |
 
 Tu préfères OpenAI ? Mets `"fournisseur": "openai"` et remplis `OPENAI_API_KEY`.
@@ -57,7 +57,7 @@ Le fichier `.github/workflows/reel-quotidien.yml` lance le pipeline chaque jour 
 
 1. Sur GitHub, va dans **Settings → Secrets and variables → Actions → New repository secret** et crée ces secrets :
    - `ANTHROPIC_API_KEY` (ou `OPENAI_API_KEY`)
-   - `PEXELS_API_KEY`
+   - `PIXABAY_API_KEY`
    - `FB_PAGE_ID`
    - `FB_PAGE_TOKEN` (récupère les deux valeurs Facebook dans ton `config.json` local, après `obtenir_token.py`)
 2. Pour un **premier test**, ouvre l'onglet **Actions**, puis « Reel quotidien » → **Run workflow**, et coche « Générer sans publier ». Une fois le run fini, télécharge la vidéo depuis la section **Artifacts** du run.
@@ -92,6 +92,7 @@ Pour plusieurs reels par jour, ajoute plusieurs horaires. Meta limite l'API à 3
 - `montage.musique` : chemin d'un mp3 libre de droits placé dans le dossier (par exemple `musique.mp3`).
 - `montage.duree_plan` : secondes par plan. Plus c'est court, plus le reel est dynamique.
 - `mention` : texte ajouté à la fin de chaque description.
+- `banque_images` : `pixabay` (par défaut) ou `pexels` si tu as déjà une ancienne clé Pexels.
 
 ## Monter à la main (sans IA ni publication)
 

@@ -2,7 +2,7 @@
 """
 auto_reel.py - Pipeline 100 % automatique :
   1. une IA écrit l'histoire (hook, texte, mots-clés visuels, description)
-  2. images et vidéos libres de droits téléchargées sur Pexels
+  2. images et vidéos libres de droits (Pixabay, ou Pexels)
   3. montage (montage.py)
   4. publication en Reel sur ta Page Facebook
 
@@ -12,7 +12,7 @@ Usage :
   python auto_reel.py --nb 3           # 3 reels d'affilée
 
 Clés à mettre dans config.json (ou en variables d'environnement) :
-  ANTHROPIC_API_KEY ou OPENAI_API_KEY, PEXELS_API_KEY, FB_PAGE_ID, FB_PAGE_TOKEN
+  ANTHROPIC_API_KEY ou OPENAI_API_KEY, PIXABAY_API_KEY, FB_PAGE_ID, FB_PAGE_TOKEN
 """
 
 import argparse
@@ -40,7 +40,7 @@ def charger_config(chemin):
     if not Path(chemin).exists():
         sys.exit(f"{chemin} introuvable : copie config.exemple.json en config.json et remplis-le.")
     cfg = json.loads(Path(chemin).read_text(encoding="utf-8"))
-    for cle in ["ANTHROPIC_API_KEY", "OPENAI_API_KEY", "PEXELS_API_KEY", "FB_PAGE_ID", "FB_PAGE_TOKEN"]:
+    for cle in ["ANTHROPIC_API_KEY", "OPENAI_API_KEY", "PIXABAY_API_KEY", "PEXELS_API_KEY", "FB_PAGE_ID", "FB_PAGE_TOKEN"]:
         if os.environ.get(cle):
             cfg.setdefault("cles", {})[cle] = os.environ[cle]
     return cfg
@@ -130,7 +130,7 @@ def ecrire_histoire(cfg, historique):
 
 
 # --------------------------------------------------------------------------- #
-# 2. Visuels Pexels (vidéos verticales en priorité, sinon photos)
+# 2. Visuels libres de droits : Pixabay (par défaut) ou Pexels
 # --------------------------------------------------------------------------- #
 def pexels(cfg, chemin, **params):
     r = requests.get(f"https://api.pexels.com/v1/{chemin}",
@@ -157,7 +157,7 @@ def telecharger(url, dest):
                 f.write(bloc)
 
 
-def recuperer_visuels(cfg, mots_cles, dossier):
+def recuperer_visuels_pexels(cfg, mots_cles, dossier):
     dossier.mkdir(parents=True, exist_ok=True)
     deja, credits = set(), []
     for i, mc in enumerate(mots_cles, 1):
@@ -187,6 +187,57 @@ def recuperer_visuels(cfg, mots_cles, dossier):
     if not any(dossier.iterdir()):
         sys.exit("Aucun visuel trouvé sur Pexels.")
     return credits
+
+
+# ---- Pixabay (clé gratuite : pixabay.com/api/docs, connecté) ---------------- #
+def pixabay(cfg, chemin, **params):
+    params.update(key=cle(cfg, "PIXABAY_API_KEY"), safesearch="true", per_page=20)
+    r = requests.get(f"https://pixabay.com/api/{chemin}", params=params, timeout=30)
+    r.raise_for_status()
+    return r.json()
+
+
+def choisir_video_pixabay(hits, deja):
+    """Vidéos verticales d'abord, puis horizontales (recadrées au montage)."""
+    bonnes = [h for h in hits if h["id"] not in deja and 4 <= h.get("duration", 0) <= 90]
+    def verticale(h):
+        m = h["videos"].get("medium", {})
+        return m.get("height", 0) > m.get("width", 1)
+    for h in sorted(bonnes, key=lambda h: not verticale(h)):
+        for taille in ("medium", "small", "large"):
+            f = h["videos"].get(taille, {})
+            if f.get("url"):
+                return h, f["url"]
+    return None, None
+
+
+def recuperer_visuels_pixabay(cfg, mots_cles, dossier):
+    dossier.mkdir(parents=True, exist_ok=True)
+    deja, credits = set(), []
+    for i, mc in enumerate(mots_cles, 1):
+        nom = dossier / f"{i:02d}_{slug(mc, 20)}"
+        trouve = False
+        if cfg.get("preferer_videos", True):
+            h, url = choisir_video_pixabay(pixabay(cfg, "videos/", q=mc).get("hits", []), deja)
+            if url:
+                telecharger(url, nom.with_suffix(".mp4"))
+                deja.add(h["id"]); credits.append(h.get("user", "")); trouve = True
+        if not trouve:
+            for h in pixabay(cfg, "", q=mc, image_type="photo", orientation="vertical").get("hits", []):
+                if h["id"] not in deja:
+                    telecharger(h["largeImageURL"], nom.with_suffix(".jpg"))
+                    deja.add(h["id"]); credits.append(h.get("user", "")); trouve = True
+                    break
+        print(f"  visuel {i}/{len(mots_cles)} : {mc}" + ("" if trouve else "  (rien trouvé)"))
+    if not any(dossier.iterdir()):
+        sys.exit("Aucun visuel trouvé sur Pixabay.")
+    return credits
+
+
+def recuperer_visuels(cfg, mots_cles, dossier):
+    if cfg.get("banque_images", "pixabay") == "pexels":
+        return recuperer_visuels_pexels(cfg, mots_cles, dossier)
+    return recuperer_visuels_pixabay(cfg, mots_cles, dossier)
 
 
 # --------------------------------------------------------------------------- #
@@ -246,7 +297,7 @@ def un_reel(cfg, publier):
     dossier.mkdir(parents=True, exist_ok=True)
     (dossier / "histoire.json").write_text(json.dumps(h, ensure_ascii=False, indent=2), encoding="utf-8")
 
-    print("② Visuels Pexels…")
+    print("② Visuels libres de droits…")
     credits = recuperer_visuels(cfg, h["mots_cles_visuels"], dossier / "medias")
 
     print("③ Montage…")

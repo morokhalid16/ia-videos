@@ -3,7 +3,8 @@
   "ton": "captivant, oral, comme un conteur qui parle à un ami",
   "nb_visuels": 10,
   "preferer_videos": true,
-  "mention": "Histoire racontée avec l'aide de l'IA · Images : Pexels",
+  "banque_images": "pixabay",
+  "mention": "Histoire racontée avec l'aide de l'IA · Images : Pixabay",
 
   "llm": {
     "fournisseur": "anthropic",
@@ -23,7 +24,8 @@
   "cles": {
     "ANTHROPIC_API_KEY": "METS_TA_CLE",
     "OPENAI_API_KEY": "",
-    "PEXELS_API_KEY": "METS_TA_CLE",
+    "PIXABAY_API_KEY": "METS_TA_CLE",
+    "PEXELS_API_KEY": "",
     "FB_PAGE_ID": "METS_L_ID_DE_LA_PAGE",
     "FB_PAGE_TOKEN": "METS_LE_TOKEN_DE_PAGE"
   }
