@@ -128,6 +128,6 @@ Avec `"format": "drama"` dans `config.exemple.json`, chaque run produit **un ép
 - `modele_video` : le modèle d'animation
 - `nouvelle_serie_auto` : `true` pour enchaîner automatiquement une nouvelle série
 
-Un test en mode `--sans-publier` ne « consomme » pas l'épisode. Pour repartir de zéro avec une nouvelle série, supprime `serie.json` et le dossier `personnages/`.
+Un run `--sans-publier` compte l'épisode : si la vidéo te plaît, publie-la à la main. Le mode `--pilote` (3 scènes) ne compte pas. `max_scenes_10s` limite le nombre de clips de 10 s, qui coûtent le double. Pour repartir de zéro avec une nouvelle série, supprime `serie.json` et le dossier `personnages/`.
 
 Pour revenir au format « histoires vraies avec images Pixabay », mets `"format": "histoire"`.

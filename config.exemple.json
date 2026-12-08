@@ -5,6 +5,7 @@
     "idee": "une pomme née sans privilège dont tout le monde se moque (les autres fruits riches, brillants, parfaits l'humilient), qui travaille dur et finit par prendre une revanche éclatante",
     "nb_episodes": 7,
     "nb_scenes": 8,
+    "max_scenes_10s": 2,
     "modele_video": "fal-ai/kling-video/v2.5-turbo/pro/image-to-video",
     "nouvelle_serie_auto": false
   },

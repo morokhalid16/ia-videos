@@ -289,11 +289,15 @@ def lancer_images(cfg, serie, scenes):
 
 def lancer_videos(cfg, scenes, images, durees_audio):
     modele = cfg.get("drama", {}).get("modele_video", "fal-ai/kling-video/v2.5-turbo/pro/image-to-video")
+    # Budget : seules les N scènes aux dialogues les plus longs ont droit à un clip de 10 s
+    max_longs = cfg.get("drama", {}).get("max_scenes_10s", 2)
+    longues = set(sorted((i for i, d in enumerate(durees_audio) if d > 5.6),
+                         key=lambda i: -durees_audio[i])[:max_longs])
     taches = []
-    for sc, img, d in zip(scenes, images, durees_audio):
+    for i, (sc, img, d) in enumerate(zip(scenes, images, durees_audio)):
         taches.append(fal(cfg, modele, {
             "prompt": sc["mouvement_en"] + ". Expressive facial animation, smooth cinematic motion.",
-            "image_url": img, "duration": "10" if d > 5.6 else "5",
+            "image_url": img, "duration": "10" if i in longues else "5",
             "negative_prompt": "blur, distort, low quality, text, watermark, extra limbs"}))
     return [fal_resultat(t)["video"]["url"] for t in taches]
 
@@ -398,10 +402,12 @@ def un_episode(cfg, publier, pilote=False):
     else:
         print("⑦ Publication ignorée (--sans-publier)")
 
-    if not publier:
-        # Test : on garde la série et les personnages, mais l'épisode n'est pas « consommé »
-        print("   (test : l'épisode n'est pas compté, le prochain run refera l'épisode", n, ")")
+    if pilote:
+        print("   (pilote : l'épisode n'est pas compté)")
         return
+    if not publier:
+        print(f"   Épisode {n} compté : s'il te plaît, publie la vidéo à la main ; "
+              "sinon supprime serie.json et personnages/ pour recommencer.")
     serie["episode"] = n
     serie["resume"] = ep["resume"]
     serie.setdefault("episodes", []).append({"n": n, "titre": ep["titre"], "fb_video_id": video_id,
