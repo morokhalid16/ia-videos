@@ -82,7 +82,7 @@ Règles :
 Sujets déjà traités (à ne pas refaire) :
 {historique}
 
-Donne ta réponse sous forme d'objet JSON (outil enregistrer_histoire si disponible) :
+Réponds avec un objet JSON :
 {{"titre": "...", "hook": "...", "texte": "...", "mots_cles_visuels": ["...", "..."], "description": "..."}}"""
 
 
@@ -96,6 +96,7 @@ SCHEMA = {
         "description": {"type": "string"},
     },
     "required": ["titre", "hook", "texte", "mots_cles_visuels", "description"],
+    "additionalProperties": False,
 }
 
 
@@ -104,24 +105,21 @@ def appel_llm(cfg, prompt):
     fournisseur = cfg.get("llm", {}).get("fournisseur", "anthropic")
     modele = cfg.get("llm", {}).get("modele")
     if fournisseur == "anthropic":
-        # Sortie forcée via un outil : le modèle DOIT remplir le schéma JSON.
+        # Sortie structurée : la réponse respecte forcément le schéma JSON.
         r = requests.post(
             "https://api.anthropic.com/v1/messages",
             headers={"x-api-key": cle(cfg, "ANTHROPIC_API_KEY"),
                      "anthropic-version": "2023-06-01", "content-type": "application/json"},
-            json={"model": modele or "claude-sonnet-5-5", "max_tokens": 4000,
-                  "tools": [{"name": "enregistrer_histoire",
-                             "description": "Enregistre le script du reel.",
-                             "input_schema": SCHEMA}],
-                  "tool_choice": {"type": "tool", "name": "enregistrer_histoire"},
+            json={"model": modele or "claude-sonnet-5-5", "max_tokens": 8000,
+                  "output_config": {"format": {"type": "json_schema", "schema": SCHEMA}},
                   "messages": [{"role": "user", "content": prompt}]},
             timeout=180)
         if r.status_code >= 400:
             sys.exit(f"[Anthropic] {r.status_code} : {r.text[:500]}")
-        for bloc in r.json().get("content", []):
-            if bloc.get("type") == "tool_use":
-                return bloc["input"]
-        return "".join(b.get("text", "") for b in r.json().get("content", []))
+        rep = r.json()
+        if rep.get("stop_reason") in ("max_tokens", "refusal"):
+            print(f"  (stop_reason = {rep['stop_reason']})")
+        return "".join(b.get("text", "") for b in rep.get("content", []) if b.get("type") == "text")
     if fournisseur == "openai":
         r = requests.post(
             "https://api.openai.com/v1/chat/completions",
