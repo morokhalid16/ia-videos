@@ -25,7 +25,7 @@ concurrency:
 jobs:
   reel:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
 
@@ -50,6 +50,7 @@ jobs:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
+          FAL_KEY: ${{ secrets.FAL_KEY }}
           PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
           FB_PAGE_ID: ${{ secrets.FB_PAGE_ID }}
           FB_PAGE_TOKEN: ${{ secrets.FB_PAGE_TOKEN }}
@@ -66,6 +67,8 @@ jobs:
           path: |
             sorties/*/reel.mp4
             sorties/*/histoire.json
+            sorties/*/episode.json
+            personnages/*.png
             sorties/*/description.txt
           retention-days: 7
           if-no-files-found: ignore
@@ -75,6 +78,6 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add historique.json
+          for f in historique.json serie.json personnages; do [ -e "$f" ] && git add "$f"; done
           git diff --cached --quiet || git commit -m "Historique : reel du $(date +%F)"
           git push

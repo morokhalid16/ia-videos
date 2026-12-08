@@ -40,7 +40,7 @@ def charger_config(chemin):
     if not Path(chemin).exists():
         sys.exit(f"{chemin} introuvable : copie config.exemple.json en config.json et remplis-le.")
     cfg = json.loads(Path(chemin).read_text(encoding="utf-8"))
-    for cle in ["ANTHROPIC_API_KEY", "OPENAI_API_KEY", "PIXABAY_API_KEY", "PEXELS_API_KEY", "FB_PAGE_ID", "FB_PAGE_TOKEN"]:
+    for cle in ["ANTHROPIC_API_KEY", "OPENAI_API_KEY", "PIXABAY_API_KEY", "PEXELS_API_KEY", "FAL_KEY", "FB_PAGE_ID", "FB_PAGE_TOKEN"]:
         if os.environ.get(cle):
             cfg.setdefault("cles", {})[cle] = os.environ[cle]
     return cfg
@@ -100,7 +100,7 @@ SCHEMA = {
 }
 
 
-def appel_llm(cfg, prompt):
+def appel_llm(cfg, prompt, schema=None):
     """Renvoie directement un dict (sortie structurée), ou du texte à parser."""
     fournisseur = cfg.get("llm", {}).get("fournisseur", "anthropic")
     modele = cfg.get("llm", {}).get("modele")
@@ -111,7 +111,7 @@ def appel_llm(cfg, prompt):
             headers={"x-api-key": cle(cfg, "ANTHROPIC_API_KEY"),
                      "anthropic-version": "2023-06-01", "content-type": "application/json"},
             json={"model": modele or "claude-sonnet-5-5", "max_tokens": 8000,
-                  "output_config": {"format": {"type": "json_schema", "schema": SCHEMA}},
+                  "output_config": {"format": {"type": "json_schema", "schema": schema or SCHEMA}},
                   "messages": [{"role": "user", "content": prompt}]},
             timeout=180)
         if r.status_code >= 400:
@@ -371,6 +371,11 @@ def main():
     p.add_argument("--sans-publier", action="store_true", help="Génère sans publier")
     a = p.parse_args()
     cfg = charger_config(a.config)
+    if cfg.get("format") == "drama":          # série animée IA (drama.py)
+        import drama
+        for i in range(a.nb):
+            drama.un_episode(cfg, publier=not a.sans_publier)
+        return
     for i in range(a.nb):
         un_reel(cfg, publier=not a.sans_publier)
 

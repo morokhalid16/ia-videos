@@ -65,13 +65,13 @@ def lire_script(chemin):
 # --------------------------------------------------------------------------- #
 # 1. Voix off + timing de chaque mot (edge-tts, gratuit)
 # --------------------------------------------------------------------------- #
-def synthese_voix(texte, voix, vitesse, sortie_mp3):
+def synthese_voix(texte, voix, vitesse, sortie_mp3, pitch="+0Hz"):
     """Génère la voix off et renvoie [(mot, debut_s, fin_s), ...]."""
     import edge_tts
 
     async def _go():
         mots = []
-        com = edge_tts.Communicate(texte, voix, rate=vitesse, boundary="WordBoundary")
+        com = edge_tts.Communicate(texte, voix, rate=vitesse, pitch=pitch, boundary="WordBoundary")
         with open(sortie_mp3, "wb") as f:
             async for ch in com.stream():
                 if ch["type"] == "audio":

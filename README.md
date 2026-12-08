@@ -105,3 +105,29 @@ python montage.py --texte exemple_histoire.txt --medias mes_images --sortie reel
 - **Relis les premiers reels** avec `--sans-publier`. L'IA peut se tromper sur des faits réels.
 - **Signale l'IA** : Meta demande d'indiquer les contenus réalistes générés par IA. La `mention` en fin de description sert à ça.
 - **Varie** les thèmes et les voix de temps en temps. Les pages 100 % identiques plafonnent vite.
+
+---
+
+## Mode « série animée IA » (format fruit drama) — activé par défaut
+
+Avec `"format": "drama"` dans `config.exemple.json`, chaque run produit **un épisode** d'une mini-série animée :
+
+1. Claude invente la série (personnages, arc en 7 épisodes) et écrit chaque épisode : scènes, dialogues, suspense, cliffhanger.
+2. **fal.ai** génère les personnages (une image de référence chacun, gardée dans `personnages/`), puis l'image de chaque scène avec **Nano Banana**, et l'anime en vidéo avec **Kling**.
+3. Chaque personnage a sa propre voix, plus un narrateur. Viennent ensuite les sous-titres et le montage.
+4. Publication en Reel. L'état de la série est gardé dans `serie.json`.
+
+**Clé en plus :** `FAL_KEY`. Crée ton compte sur fal.ai, ajoute du crédit, puis va dans Dashboard → **API Keys**. Ajoute la clé dans les secrets GitHub.
+
+**Coût :** environ 3 à 4 $ par épisode, soit à peu près 25 $ pour une semaine (7 épisodes).
+
+**Réglages** dans la section `"drama"` :
+- `idee` : le point de départ de la série
+- `nb_episodes` : 7 par défaut
+- `nb_scenes` : 8 par défaut
+- `modele_video` : le modèle d'animation
+- `nouvelle_serie_auto` : `true` pour enchaîner automatiquement une nouvelle série
+
+Un test en mode `--sans-publier` ne « consomme » pas l'épisode. Pour repartir de zéro avec une nouvelle série, supprime `serie.json` et le dossier `personnages/`.
+
+Pour revenir au format « histoires vraies avec images Pixabay », mets `"format": "histoire"`.

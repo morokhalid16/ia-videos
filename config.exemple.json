@@ -1,10 +1,20 @@
 {
+  "format": "drama",
+
+  "drama": {
+    "idee": "une pomme née sans privilège dont tout le monde se moque (les autres fruits riches, brillants, parfaits l'humilient), qui travaille dur et finit par prendre une revanche éclatante",
+    "nb_episodes": 7,
+    "nb_scenes": 8,
+    "modele_video": "fal-ai/kling-video/v2.5-turbo/pro/image-to-video",
+    "nouvelle_serie_auto": false
+  },
+
   "theme": "Histoires vraies insolites et mystères célèbres : disparitions, énigmes, destins incroyables",
   "ton": "captivant, oral, comme un conteur qui parle à un ami",
   "nb_visuels": 10,
   "preferer_videos": true,
   "banque_images": "pixabay",
-  "mention": "Histoire racontée avec l'aide de l'IA · Images : Pixabay",
+  "mention": "Série animée générée avec l'IA",
 
   "llm": {
     "fournisseur": "anthropic",
@@ -25,6 +35,7 @@
     "ANTHROPIC_API_KEY": "METS_TA_CLE",
     "OPENAI_API_KEY": "",
     "PIXABAY_API_KEY": "METS_TA_CLE",
+    "FAL_KEY": "METS_TA_CLE",
     "PEXELS_API_KEY": "",
     "FB_PAGE_ID": "METS_L_ID_DE_LA_PAGE",
     "FB_PAGE_TOKEN": "METS_LE_TOKEN_DE_PAGE"
